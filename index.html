@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BloomShop — E-Commerce Store</title>
+<style>
+  /* ── Reset & base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --pink-50:  #fff0f6;
+    --pink-100: #ffd6e7;
+    --pink-200: #ffadd2;
+    --pink-300: #ff85c1;
+    --pink-400: #f759ab;
+    --pink-500: #eb2f96;
+    --pink-600: #c41d7f;
+    --pink-700: #9e1068;
+    --pink-800: #780650;
+    --gray-50:  #fafafa;
+    --gray-100: #f5f5f5;
+    --gray-200: #e8e8e8;
+    --gray-300: #d9d9d9;
+    --gray-400: #bfbfbf;
+    --gray-500: #8c8c8c;
+    --gray-600: #595959;
+    --gray-700: #434343;
+    --gray-800: #262626;
+    --white: #ffffff;
+    --shadow-sm: 0 1px 4px rgba(235,47,150,.08);
+    --shadow-md: 0 4px 16px rgba(235,47,150,.14);
+    --shadow-lg: 0 8px 32px rgba(235,47,150,.18);
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 22px;
+    --transition: .18s cubic-bezier(.4,0,.2,1);
+  }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--pink-50);
+    color: var(--gray-800);
+    min-height: 100vh;
+  }
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--pink-50); }
+  ::-webkit-scrollbar-thumb { background: var(--pink-200); border-radius: 99px; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; top: 20px; right: 20px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast-msg {
+    background: var(--pink-600); color: #fff;
+    padding: 12px 20px; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 500;
+    box-shadow: var(--shadow-md);
+    animation: slideIn .25s ease, fadeOut .4s ease 2.6s forwards;
+  }
+  .toast-msg.success { background: #52c41a; }
+  .toast-msg.error   { background: #ff4d4f; }
+  @keyframes slideIn  { from { transform: translateX(110%); opacity:0; } to { transform: none; opacity:1; } }
+  @keyframes fadeOut  { to   { opacity: 0; transform: translateX(110%); } }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.45); z-index: 800;
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: var(--radius-lg);
+    padding: 36px 32px; width: 100%; max-width: 480px;
+    box-shadow: var(--shadow-lg); position: relative;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h2 {
+    font-size: 22px; font-weight: 700; color: var(--pink-600);
+    margin-bottom: 24px;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 18px;
+    background: none; border: none; cursor: pointer;
+    font-size: 22px; color: var(--gray-400); line-height: 1;
+  }
+  .modal-close:hover { color: var(--pink-500); }
+
+  /* ── Form controls ── */
+  .form-group { margin-bottom: 18px; }
+  .form-group label {
+    display: block; font-size: 13px; font-weight: 600;
+    color: var(--gray-600); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%; padding: 11px 14px;
+    border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm);
+    font-size: 15px; background: var(--gray-50);
+    transition: border-color var(--transition), box-shadow var(--transition);
+    outline: none; font-family: inherit;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--pink-400);
+    box-shadow: 0 0 0 3px rgba(235,47,150,.12);
+    background: #fff;
+  }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 11px 22px; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    border: none; transition: all var(--transition); text-decoration: none;
+    white-space: nowrap; font-family: inherit;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--pink-500), var(--pink-400));
+    color: #fff; box-shadow: 0 2px 10px rgba(235,47,150,.3);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, var(--pink-600), var(--pink-500));
+    box-shadow: 0 4px 16px rgba(235,47,150,.4); transform: translateY(-1px);
+  }
+  .btn-outline {
+    background: transparent; border: 1.5px solid var(--pink-300);
+    color: var(--pink-600);
+  }
+  .btn-outline:hover { background: var(--pink-50); border-color: var(--pink-500); }
+  .btn-danger {
+    background: #fff1f0; color: #cf1322; border: 1.5px solid #ffa39e;
+  }
+  .btn-danger:hover { background: #ff4d4f; color: #fff; border-color: #ff4d4f; }
+  .btn-sm { padding: 7px 14px; font-size: 13px; }
+  .btn-full { width: 100%; justify-content: center; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+
+  /* ── Badge ── */
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 99px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+  }
+  .badge-pink  { background: var(--pink-100); color: var(--pink-700); }
+  .badge-green { background: #f6ffed; color: #389e0d; border: 1px solid #b7eb8f; }
+  .badge-orange{ background: #fff7e6; color: #d46b08; border: 1px solid #ffd591; }
+  .badge-red   { background: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; }
+  .badge-blue  { background: #e6f4ff; color: #0958d9; border: 1px solid #91caff; }
+
+  /* ── NAVBAR ── */
+  #navbar {
+    position: sticky; top: 0; z-index: 700;
+    background: #fff;
+    border-bottom: 1.5px solid var(--pink-100);
+    box-shadow: 0 2px 12px rgba(235,47,150,.08);
+  }
+  .nav-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 24px; height: 64px;
+  }
+  .nav-logo {
+    font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, var(--pink-600), var(--pink-400));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; letter-spacing: -.5px; flex-shrink: 0;
+  }
+  .nav-logo span { font-weight: 300; }
+  .nav-links {
+    display: flex; align-items: center; gap: 4px; flex: 1;
+  }
+  .nav-link {
+    padding: 7px 14px; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 500; color: var(--gray-600);
+    cursor: pointer; transition: all var(--transition); border: none;
+    background: none; font-family: inherit;
+  }
+  .nav-link:hover { color: var(--pink-600); background: var(--pink-50); }
+  .nav-link.active { color: var(--pink-600); background: var(--pink-100); font-weight: 700; }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .cart-btn {
+    position: relative; background: var(--pink-50); border: 1.5px solid var(--pink-200);
+    border-radius: var(--radius-sm); padding: 9px 16px;
+    cursor: pointer; font-size: 18px; line-height: 1;
+    transition: all var(--transition);
+  }
+  .cart-btn:hover { background: var(--pink-100); border-color: var(--pink-400); }
+  .cart-count {
+    position: absolute; top: -7px; right: -7px;
+    background: var(--pink-500); color: #fff;
+    font-size: 11px; font-weight: 700;
+    min-width: 20px; height: 20px; border-radius: 99px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 5px; border: 2px solid #fff;
+  }
+  .user-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--pink-50); border: 1.5px solid var(--pink-200);
+    border-radius: 99px; padding: 6px 14px 6px 8px;
+    cursor: pointer; transition: all var(--transition);
+  }
+  .user-pill:hover { background: var(--pink-100); }
+  .user-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink-500), var(--pink-300));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #fff;
+  }
+  .user-name { font-size: 13px; font-weight: 600; color: var(--gray-700); }
+
+  /* ── PAGE SHELL ── */
+  #app { max-width: 1200px; margin: 0 auto; padding: 0 24px 60px; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-header {
+    padding: 36px 0 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .page-header h1 {
+    font-size: 30px; font-weight: 800; color: var(--gray-800); letter-spacing: -.5px;
+  }
+  .page-header p { font-size: 15px; color: var(--gray-500); margin-top: 4px; }
+
+  /* ── HOME / HERO ── */
+  .hero {
+    background: linear-gradient(135deg, var(--pink-600) 0%, var(--pink-400) 60%, var(--pink-200) 100%);
+    border-radius: var(--radius-lg); padding: 60px 48px;
+    margin: 32px 0; position: relative; overflow: hidden;
+    color: #fff;
+  }
+  .hero::before {
+    content: '🌸'; position: absolute; right: 48px; top: 50%;
+    transform: translateY(-50%); font-size: 120px; opacity: .18; line-height:1;
+  }
+  .hero h1 { font-size: 42px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+  .hero p { font-size: 17px; opacity: .9; margin: 14px 0 28px; max-width: 480px; line-height: 1.6; }
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-white {
+    background: #fff; color: var(--pink-600);
+    box-shadow: 0 2px 12px rgba(0,0,0,.15);
+  }
+  .btn-white:hover { background: var(--pink-50); }
+  .btn-ghost { background: rgba(255,255,255,.18); color: #fff; border: 1.5px solid rgba(255,255,255,.4); }
+  .btn-ghost:hover { background: rgba(255,255,255,.28); }
+
+  /* ── STATS ── */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: #fff; border-radius: var(--radius-md);
+    padding: 22px 24px; border: 1.5px solid var(--pink-100);
+    box-shadow: var(--shadow-sm);
+  }
+  .stat-card .stat-icon { font-size: 28px; margin-bottom: 10px; }
+  .stat-card .stat-value {
+    font-size: 26px; font-weight: 800; color: var(--pink-600); letter-spacing: -.5px;
+  }
+  .stat-card .stat-label { font-size: 13px; color: var(--gray-500); margin-top: 2px; font-weight: 500; }
+
+  /* ── PRODUCT GRID ── */
+  .filter-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .filter-btn {
+    padding: 7px 16px; border-radius: 99px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid var(--gray-200);
+    background: #fff; color: var(--gray-600); transition: all var(--transition);
+    font-family: inherit;
+  }
+  .filter-btn:hover { border-color: var(--pink-300); color: var(--pink-600); background: var(--pink-50); }
+  .filter-btn.active { background: var(--pink-500); color: #fff; border-color: var(--pink-500); }
+  .search-bar {
+    flex: 1; min-width: 200px; position: relative;
+  }
+  .search-bar input {
+    width: 100%; padding: 9px 14px 9px 38px;
+    border: 1.5px solid var(--gray-200); border-radius: 99px;
+    font-size: 14px; background: #fff; outline: none;
+    transition: border-color var(--transition); font-family: inherit;
+  }
+  .search-bar input:focus { border-color: var(--pink-400); }
+  .search-bar::before {
+    content: '🔍'; position: absolute; left: 12px; top: 50%;
+    transform: translateY(-50%); font-size: 15px;
+  }
+  .product-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 20px;
+  }
+  .product-card {
+    background: #fff; border-radius: var(--radius-md);
+    border: 1.5px solid var(--pink-100); overflow: hidden;
+    box-shadow: var(--shadow-sm); transition: all var(--transition);
+    cursor: pointer; display: flex; flex-direction: column;
+  }
+  .product-card:hover { box-shadow: var(--shadow-md); transform: translateY(-3px); border-color: var(--pink-300); }
+  .product-img {
+    height: 180px; background: var(--pink-50);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 64px; border-bottom: 1px solid var(--pink-100);
+    position: relative;
+  }
+  .product-badge-stock {
+    position: absolute; top: 10px; right: 10px;
+  }
+  .product-body { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; }
+  .product-category {
+    font-size: 11px; font-weight: 700; color: var(--pink-500);
+    text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px;
+  }
+  .product-name {
+    font-size: 16px; font-weight: 700; color: var(--gray-800);
+    margin-bottom: 6px; line-height: 1.3;
+  }
+  .product-desc {
+    font-size: 13px; color: var(--gray-500); line-height: 1.5;
+    flex: 1; margin-bottom: 14px;
+  }
+  .product-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .product-price {
+    font-size: 20px; font-weight: 800; color: var(--pink-600);
+  }
+  .product-price .old-price {
+    font-size: 13px; font-weight: 400; color: var(--gray-400);
+    text-decoration: line-through; margin-right: 5px;
+  }
+
+  /* ── CART ── */
+  .cart-layout {
+    display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start;
+  }
+  @media (max-width: 800px) { .cart-layout { grid-template-columns: 1fr; } }
+  .cart-items { background: #fff; border-radius: var(--radius-md); border: 1.5px solid var(--pink-100); overflow: hidden; }
+  .cart-item {
+    display: flex; align-items: center; gap: 16px;
+    padding: 18px 20px; border-bottom: 1px solid var(--gray-100);
+  }
+  .cart-item:last-child { border-bottom: none; }
+  .cart-item-img {
+    width: 64px; height: 64px; background: var(--pink-50);
+    border-radius: var(--radius-sm); display: flex; align-items: center;
+    justify-content: center; font-size: 32px; flex-shrink: 0;
+    border: 1px solid var(--pink-100);
+  }
+  .cart-item-info { flex: 1; min-width: 0; }
+  .cart-item-name { font-size: 15px; font-weight: 700; color: var(--gray-800); }
+  .cart-item-cat  { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+  .qty-control {
+    display: flex; align-items: center; gap: 0; border: 1.5px solid var(--pink-200);
+    border-radius: var(--radius-sm); overflow: hidden;
+  }
+  .qty-btn {
+    width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+    background: var(--pink-50); border: none; cursor: pointer; font-size: 16px;
+    font-weight: 700; color: var(--pink-600); transition: background var(--transition);
+  }
+  .qty-btn:hover { background: var(--pink-100); }
+  .qty-val {
+    width: 40px; text-align: center; font-size: 14px; font-weight: 700;
+    border: none; background: #fff; color: var(--gray-800);
+    padding: 0; font-family: inherit;
+  }
+  .cart-item-price { font-size: 16px; font-weight: 800; color: var(--pink-600); text-align: right; min-width: 70px; }
+  .remove-btn {
+    background: none; border: none; cursor: pointer; font-size: 18px;
+    color: var(--gray-300); transition: color var(--transition); padding: 4px;
+  }
+  .remove-btn:hover { color: #ff4d4f; }
+
+  .cart-summary {
+    background: #fff; border-radius: var(--radius-md);
+    border: 1.5px solid var(--pink-100); padding: 24px;
+    position: sticky; top: 80px;
+  }
+  .cart-summary h3 { font-size: 17px; font-weight: 700; margin-bottom: 18px; color: var(--gray-800); }
+  .summary-row {
+    display: flex; justify-content: space-between;
+    font-size: 14px; color: var(--gray-600); margin-bottom: 10px;
+  }
+  .summary-row.total {
+    font-size: 17px; font-weight: 800; color: var(--gray-800);
+    border-top: 1.5px solid var(--gray-200); padding-top: 14px; margin-top: 6px;
+  }
+  .summary-row.total .val { color: var(--pink-600); }
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    background: #fff; border-radius: var(--radius-md);
+    border: 1.5px dashed var(--pink-200);
+  }
+  .empty-state .icon { font-size: 54px; margin-bottom: 16px; }
+  .empty-state h3 { font-size: 18px; font-weight: 700; color: var(--gray-700); margin-bottom: 6px; }
+  .empty-state p  { font-size: 14px; color: var(--gray-400); margin-bottom: 20px; }
+
+  /* ── CHECKOUT ── */
+  .checkout-layout {
+    display: grid; grid-template-columns: 1fr 340px; gap: 24px;
+  }
+  @media (max-width: 800px) { .checkout-layout { grid-template-columns: 1fr; } }
+  .checkout-form-card {
+    background: #fff; border-radius: var(--radius-md);
+    border: 1.5px solid var(--pink-100); padding: 28px;
+  }
+  .checkout-form-card h3 {
+    font-size: 16px; font-weight: 700; color: var(--pink-600);
+    margin-bottom: 20px; padding-bottom: 12px;
+    border-bottom: 1.5px solid var(--pink-100);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .order-summary-mini {
+    background: #fff; border-radius: var(--radius-md);
+    border: 1.5px solid var(--pink-100); padding: 24px;
+    position: sticky; top: 80px;
+  }
+  .order-mini-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--gray-100);
+  }
+  .order-mini-item:last-of-type { border-bottom: none; }
+  .order-mini-emoji { font-size: 24px; }
+  .order-mini-info { flex: 1; }
+  .order-mini-name { font-size: 13px; font-weight: 600; }
+  .order-mini-qty  { font-size: 12px; color: var(--gray-400); }
+  .order-mini-price { font-size: 14px; font-weight: 700; color: var(--pink-600); }
+
+  /* ── ORDERS ── */
+  .orders-list { display: flex; flex-direction: column; gap: 16px; }
+  .order-card {
+    background: #fff; border-radius: var(--radius-md);
+    border: 1.5px solid var(--pink-100); overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .order-card-header {
+    background: var(--pink-50); padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--pink-100);
+  }
+  .order-id { font-size: 13px; font-weight: 700; color: var(--gray-600); font-family: monospace; }
+  .order-date { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+  .order-card-body { padding: 16px 20px; }
+  .order-items-mini {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .order-item-chip {
+    background: var(--pink-50); border: 1px solid var(--pink-100);
+    border-radius: 99px; padding: 4px 12px 4px 8px;
+    font-size: 12px; font-weight: 500; color: var(--gray-700);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .order-card-footer {
+    padding: 12px 20px; border-top: 1px solid var(--gray-100);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--gray-50);
+  }
+  .order-total-label { font-size: 13px; color: var(--gray-500); }
+  .order-total-val   { font-size: 18px; font-weight: 800; color: var(--pink-600); }
+
+  /* ── ADMIN ── */
+  .admin-tabs {
+    display: flex; gap: 4px; margin-bottom: 24px;
+    border-bottom: 2px solid var(--pink-100); padding-bottom: 0;
+  }
+  .admin-tab {
+    padding: 10px 20px; font-size: 14px; font-weight: 600;
+    cursor: pointer; border: none; background: none; font-family: inherit;
+    color: var(--gray-500); border-bottom: 2px solid transparent;
+    margin-bottom: -2px; transition: all var(--transition);
+  }
+  .admin-tab:hover { color: var(--pink-600); }
+  .admin-tab.active { color: var(--pink-600); border-bottom-color: var(--pink-500); }
+  .admin-panel { display: none; }
+  .admin-panel.active { display: block; }
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    background: var(--pink-50); text-align: left;
+    padding: 11px 14px; font-size: 12px; font-weight: 700;
+    color: var(--gray-500); text-transform: uppercase; letter-spacing: .5px;
+    border-bottom: 1.5px solid var(--pink-100);
+  }
+  .data-table td {
+    padding: 13px 14px; font-size: 14px; color: var(--gray-700);
+    border-bottom: 1px solid var(--gray-100); vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--pink-50); }
+  .table-wrap {
+    background: #fff; border-radius: var(--radius-md);
+    border: 1.5px solid var(--pink-100); overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .actions-cell { display: flex; gap: 6px; }
+
+  /* ── LOGIN ── */
+  .login-page {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--pink-600) 0%, var(--pink-300) 100%);
+    padding: 20px;
+  }
+  .login-card {
+    background: #fff; border-radius: var(--radius-lg); padding: 44px 40px;
+    width: 100%; max-width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,.2);
+  }
+  .login-logo { text-align: center; margin-bottom: 28px; }
+  .login-logo .big-icon { font-size: 48px; display: block; margin-bottom: 10px; }
+  .login-logo h1 {
+    font-size: 26px; font-weight: 800; letter-spacing: -.5px;
+    background: linear-gradient(135deg, var(--pink-600), var(--pink-400));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .login-logo p { font-size: 14px; color: var(--gray-400); margin-top: 4px; }
+  .login-tabs {
+    display: flex; background: var(--gray-100); border-radius: var(--radius-sm);
+    padding: 4px; margin-bottom: 24px;
+  }
+  .login-tab {
+    flex: 1; text-align: center; padding: 9px 0; border-radius: 6px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    color: var(--gray-400); transition: all var(--transition);
+    border: none; background: none; font-family: inherit;
+  }
+  .login-tab.active { background: #fff; color: var(--pink-600); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  .demo-accounts {
+    background: var(--pink-50); border: 1px solid var(--pink-100); border-radius: var(--radius-sm);
+    padding: 14px 16px; margin-top: 16px;
+  }
+  .demo-accounts p { font-size: 12px; color: var(--gray-500); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .demo-acc {
+    display: flex; justify-content: space-between; font-size: 13px; color: var(--gray-600);
+    margin-bottom: 4px; cursor: pointer; padding: 4px 6px; border-radius: 4px; transition: background var(--transition);
+  }
+  .demo-acc:hover { background: var(--pink-100); }
+  .demo-acc strong { color: var(--pink-600); }
+
+  /* ── PRODUCT DETAIL MODAL ── */
+  .product-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 600px) { .product-detail-grid { grid-template-columns: 1fr; } }
+  .detail-img {
+    height: 200px; background: var(--pink-50); border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 80px; border: 1.5px solid var(--pink-100);
+  }
+  .detail-price {
+    font-size: 28px; font-weight: 800; color: var(--pink-600); margin: 12px 0 6px;
+  }
+  .detail-stock { font-size: 14px; color: var(--gray-500); margin-bottom: 16px; }
+  .qty-selector { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .qty-selector label { font-size: 14px; font-weight: 600; color: var(--gray-600); }
+  .qty-num {
+    display: flex; align-items: center; gap: 0;
+    border: 1.5px solid var(--pink-200); border-radius: var(--radius-sm); overflow: hidden;
+  }
+  .qty-num button {
+    width: 36px; height: 36px; background: var(--pink-50); border: none;
+    cursor: pointer; font-size: 18px; color: var(--pink-600); font-weight: 700;
+    transition: background var(--transition);
+  }
+  .qty-num button:hover { background: var(--pink-100); }
+  .qty-num span {
+    width: 48px; text-align: center; font-size: 15px; font-weight: 700; color: var(--gray-800);
+  }
+
+  /* ── SUCCESS PAGE ── */
+  .success-page {
+    text-align: center; padding: 80px 20px;
+    background: #fff; border-radius: var(--radius-lg);
+    border: 1.5px solid var(--pink-100); margin: 32px 0;
+  }
+  .success-icon { font-size: 72px; margin-bottom: 20px; }
+  .success-page h2 { font-size: 28px; font-weight: 800; color: var(--gray-800); margin-bottom: 8px; }
+  .success-page p  { font-size: 16px; color: var(--gray-500); max-width: 420px; margin: 0 auto 28px; line-height: 1.6; }
+  .success-order-id {
+    display: inline-block; background: var(--pink-50); border: 1.5px solid var(--pink-200);
+    border-radius: var(--radius-sm); padding: 10px 22px;
+    font-family: monospace; font-size: 16px; font-weight: 700; color: var(--pink-700);
+    margin-bottom: 28px;
+  }
+
+  /* ── ORDER STATUS TIMELINE ── */
+  .status-timeline { display: flex; align-items: center; gap: 0; margin: 12px 0 4px; }
+  .status-step {
+    display: flex; flex-direction: column; align-items: center; flex: 1;
+  }
+  .status-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--gray-200); border: 2px solid var(--gray-300);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; transition: all .3s; position: relative; z-index: 1;
+  }
+  .status-dot.done { background: var(--pink-500); border-color: var(--pink-500); color: #fff; }
+  .status-dot.current { background: var(--pink-100); border-color: var(--pink-500); box-shadow: 0 0 0 4px var(--pink-50); }
+  .status-label { font-size: 10px; font-weight: 600; color: var(--gray-400); margin-top: 5px; text-align: center; text-transform: uppercase; letter-spacing: .3px; }
+  .status-label.active-label { color: var(--pink-600); }
+  .status-line { flex: 1; height: 2px; background: var(--gray-200); margin-top: -24px; }
+  .status-line.done { background: var(--pink-500); }
+
+  /* util */
+  .divider { height: 1.5px; background: var(--pink-100); margin: 24px 0; }
+  .text-pink { color: var(--pink-600); }
+  .fw7 { font-weight: 700; }
+  .mt16 { margin-top: 16px; }
+  .mt24 { margin-top: 24px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .gap8 { gap: 8px; }
+  @media (max-width: 600px) {
+    .nav-inner { padding: 0 12px; }
+    #app { padding: 0 12px 40px; }
+    .hero { padding: 36px 24px; }
+    .hero h1 { font-size: 28px; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════
+     TOAST
+══════════════════════════════════════════════════════ -->
+<div id="toast"></div>
+
+<!-- ══════════════════════════════════════════════════════
+     LOGIN PAGE
+══════════════════════════════════════════════════════ -->
+<div id="loginPage" class="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="big-icon">🌸</span>
+      <h1>BloomShop</h1>
+      <p>Your favourite pink marketplace</p>
+    </div>
+    <div class="login-tabs">
+      <button class="login-tab active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="login-tab" onclick="switchAuthTab('register')">Register</button>
+    </div>
+
+    <!-- Sign In -->
+    <div id="loginForm">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" />
+      </div>
+      <button class="btn btn-primary btn-full" onclick="handleLogin()">Sign In →</button>
+      <div class="demo-accounts">
+        <p>Demo accounts (click to fill)</p>
+        <div class="demo-acc" onclick="fillDemo('admin@bloom.com','admin123')">
+          <span>👑 Admin</span><strong>admin@bloom.com / admin123</strong>
+        </div>
+        <div class="demo-acc" onclick="fillDemo('user@bloom.com','user123')">
+          <span>🛍️ User</span><strong>user@bloom.com / user123</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Register -->
+    <div id="registerForm" style="display:none">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="regName" placeholder="Jane Doe" />
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="regEmail" placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="regPassword" placeholder="At least 6 characters" />
+      </div>
+      <button class="btn btn-primary btn-full" onclick="handleRegister()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════════════════════ -->
+<div id="mainApp" style="display:none">
+  <!-- NAVBAR -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <div class="nav-logo">Bloom<span>Shop</span> 🌸</div>
+      <div class="nav-links" id="navLinks"></div>
+      <div class="nav-right">
+        <button class="cart-btn" onclick="navigateTo('cart')" id="cartBtn">
+          🛒 <span class="cart-count" id="cartCount">0</span>
+        </button>
+        <div class="user-pill" onclick="handleLogout()">
+          <div class="user-avatar" id="userAvatar">U</div>
+          <span class="user-name" id="userNameDisplay">User</span>
+          <span style="font-size:11px;color:var(--gray-400)">Sign out</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- APP PAGES -->
+  <div id="app">
+
+    <!-- ─── HOME ─── -->
+    <div id="page-home" class="page">
+      <div class="hero">
+        <h1>Shop the blossoms.<br>Love every petal.</h1>
+        <p>Discover curated collections of beauty, fashion, and lifestyle — all in our signature pink.</p>
+        <div class="hero-btns">
+          <button class="btn btn-white" onclick="navigateTo('catalog')">Browse Catalog →</button>
+          <button class="btn btn-ghost" onclick="navigateTo('orders')">Track Orders</button>
+        </div>
+      </div>
+      <div class="stats-row" id="homeStats"></div>
+      <div class="page-header" style="padding-top:0">
+        <div><h1>Featured Products</h1><p>Hand-picked favourites just for you</p></div>
+        <button class="btn btn-outline" onclick="navigateTo('catalog')">View All →</button>
+      </div>
+      <div class="product-grid" id="featuredProducts"></div>
+    </div>
+
+    <!-- ─── CATALOG ─── -->
+    <div id="page-catalog" class="page">
+      <div class="page-header">
+        <div><h1>Product Catalog</h1><p id="catalogSubtitle">Browse our full collection</p></div>
+      </div>
+      <div class="filter-bar">
+        <div class="search-bar" style="max-width:280px">
+          <input type="text" id="searchInput" placeholder="Search products…" oninput="renderCatalog()" />
+        </div>
+        <div id="categoryFilters"></div>
+      </div>
+      <div class="product-grid" id="catalogGrid"></div>
+    </div>
+
+    <!-- ─── CART ─── -->
+    <div id="page-cart" class="page">
+      <div class="page-header">
+        <div><h1>Shopping Cart</h1><p id="cartSubtitle">0 items</p></div>
+        <button class="btn btn-outline" onclick="navigateTo('catalog')">← Continue Shopping</button>
+      </div>
+      <div id="cartContent"></div>
+    </div>
+
+    <!-- ─── CHECKOUT ─── -->
+    <div id="page-checkout" class="page">
+      <div class="page-header">
+        <div><h1>Checkout</h1><p>Complete your order</p></div>
+      </div>
+      <div class="checkout-layout">
+        <div>
+          <!-- Shipping -->
+          <div class="checkout-form-card" style="margin-bottom:18px">
+            <h3>📦 Shipping Information</h3>
+            <div class="form-row">
+              <div class="form-group"><label>First Name</label><input type="text" id="ckFirstName" placeholder="Jane" /></div>
+              <div class="form-group"><label>Last Name</label><input type="text" id="ckLastName" placeholder="Doe" /></div>
+            </div>
+            <div class="form-group"><label>Email</label><input type="email" id="ckEmail" /></div>
+            <div class="form-group"><label>Address</label><input type="text" id="ckAddress" placeholder="123 Pink Street" /></div>
+            <div class="form-row">
+              <div class="form-group"><label>City</label><input type="text" id="ckCity" placeholder="Mumbai" /></div>
+              <div class="form-group"><label>Pincode</label><input type="text" id="ckPin" placeholder="400001" /></div>
+            </div>
+          </div>
+          <!-- Payment -->
+          <div class="checkout-form-card">
+            <h3>💳 Payment Details</h3>
+            <div class="form-group"><label>Card Number</label><input type="text" id="ckCard" placeholder="4111 1111 1111 1111" maxlength="19" oninput="formatCard(this)" /></div>
+            <div class="form-row">
+              <div class="form-group"><label>Expiry</label><input type="text" id="ckExpiry" placeholder="MM/YY" maxlength="5" oninput="formatExpiry(this)" /></div>
+              <div class="form-group"><label>CVV</label><input type="text" id="ckCvv" placeholder="123" maxlength="3" /></div>
+            </div>
+            <div class="form-group"><label>Name on Card</label><input type="text" id="ckCardName" placeholder="Jane Doe" /></div>
+            <div style="background:var(--pink-50);border:1px solid var(--pink-200);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--gray-500);margin-top:4px;">
+              🔒 This is a demo. No real payment is processed.
+            </div>
+          </div>
+        </div>
+        <!-- Order Summary -->
+        <div class="order-summary-mini">
+          <h3 style="font-size:17px;font-weight:700;margin-bottom:16px;color:var(--gray-800);">Order Summary</h3>
+          <div id="checkoutSummaryItems"></div>
+          <div class="divider"></div>
+          <div class="summary-row"><span>Subtotal</span><span id="ckSubtotal">₹0</span></div>
+          <div class="summary-row"><span>Delivery</span><span style="color:#52c41a">FREE</span></div>
+          <div class="summary-row"><span>Tax (18%)</span><span id="ckTax">₹0</span></div>
+          <div class="summary-row total"><span>Total</span><span class="val" id="ckTotal">₹0</span></div>
+          <button class="btn btn-primary btn-full mt24" onclick="placeOrder()">Place Order 🛍️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── ORDER SUCCESS ─── -->
+    <div id="page-success" class="page">
+      <div class="success-page">
+        <div class="success-icon">🎉</div>
+        <h2>Order Placed Successfully!</h2>
+        <p>Thank you for shopping at BloomShop! Your order has been received and is being processed.</p>
+        <div class="success-order-id" id="successOrderId">#BLOOM-000</div>
+        <div style="margin-bottom:28px">
+          <div id="successTimeline"></div>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="navigateTo('orders')">Track Order</button>
+          <button class="btn btn-outline" onclick="navigateTo('catalog')">Continue Shopping</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── ORDERS ─── -->
+    <div id="page-orders" class="page">
+      <div class="page-header">
+        <div><h1>My Orders</h1><p>Track and manage your orders</p></div>
+      </div>
+      <div id="ordersContent"></div>
+    </div>
+
+    <!-- ─── ADMIN ─── -->
+    <div id="page-admin" class="page">
+      <div class="page-header">
+        <div><h1>Admin Dashboard</h1><p>Manage products, orders & users</p></div>
+      </div>
+      <!-- Admin Stats -->
+      <div class="stats-row" id="adminStats" style="margin-bottom:28px"></div>
+      <!-- Tabs -->
+      <div class="admin-tabs">
+        <button class="admin-tab active" onclick="switchAdminTab('products')">📦 Products</button>
+        <button class="admin-tab" onclick="switchAdminTab('orders')">🛒 Orders</button>
+        <button class="admin-tab" onclick="switchAdminTab('users')">👥 Users</button>
+      </div>
+      <!-- Products Panel -->
+      <div class="admin-panel active" id="admin-products">
+        <div class="flex-between" style="margin-bottom:16px">
+          <span style="font-size:15px;font-weight:700;color:var(--gray-700)">All Products (<span id="prodCount">0</span>)</span>
+          <button class="btn btn-primary btn-sm" onclick="openProductModal()">+ Add Product</button>
+        </div>
+        <div class="table-wrap"><table class="data-table"><thead><tr>
+          <th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th>
+        </tr></thead><tbody id="adminProductsBody"></tbody></table></div>
+      </div>
+      <!-- Orders Panel -->
+      <div class="admin-panel" id="admin-orders">
+        <div class="table-wrap"><table class="data-table"><thead><tr>
+          <th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th>
+        </tr></thead><tbody id="adminOrdersBody"></tbody></table></div>
+      </div>
+      <!-- Users Panel -->
+      <div class="admin-panel" id="admin-users">
+        <div class="table-wrap"><table class="data-table"><thead><tr>
+          <th>Name</th><th>Email</th><th>Role</th><th>Orders</th><th>Joined</th>
+        </tr></thead><tbody id="adminUsersBody"></tbody></table></div>
+      </div>
+    </div>
+
+  </div><!-- /#app -->
+</div><!-- /#mainApp -->
+
+<!-- ══════════════════════════════════════════════════════
+     MODALS
+══════════════════════════════════════════════════════ -->
+<!-- Product Detail Modal -->
+<div class="modal-overlay" id="productDetailModal">
+  <div class="modal" style="max-width:560px">
+    <button class="modal-close" onclick="closeModal('productDetailModal')">✕</button>
+    <div id="productDetailContent"></div>
+  </div>
+</div>
+
+<!-- Admin Product Modal -->
+<div class="modal-overlay" id="productFormModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('productFormModal')">✕</button>
+    <h2 id="productFormTitle">Add Product</h2>
+    <input type="hidden" id="pf_id" />
+    <div class="form-group"><label>Product Name</label><input type="text" id="pf_name" placeholder="Rose Glow Serum" /></div>
+    <div class="form-group"><label>Description</label><textarea id="pf_desc" placeholder="Short description…"></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label>Price (₹)</label><input type="number" id="pf_price" placeholder="999" /></div>
+      <div class="form-group"><label>Stock</label><input type="number" id="pf_stock" placeholder="50" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Category</label>
+        <select id="pf_category">
+          <option>Beauty</option><option>Fashion</option><option>Lifestyle</option>
+          <option>Skincare</option><option>Accessories</option><option>Wellness</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Emoji Icon</label><input type="text" id="pf_emoji" placeholder="🌸" /></div>
+    </div>
+    <div class="form-group"><label>Original Price (₹, optional)</label><input type="number" id="pf_origPrice" placeholder="1499" /></div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveProduct()">Save Product</button>
+      <button class="btn btn-outline" onclick="closeModal('productFormModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Order Status Modal -->
+<div class="modal-overlay" id="orderStatusModal">
+  <div class="modal" style="max-width:400px">
+    <button class="modal-close" onclick="closeModal('orderStatusModal')">✕</button>
+    <h2>Update Order Status</h2>
+    <input type="hidden" id="os_orderId" />
+    <div class="form-group"><label>Status</label>
+      <select id="os_status">
+        <option value="pending">Pending</option>
+        <option value="processing">Processing</option>
+        <option value="shipped">Shipped</option>
+        <option value="delivered">Delivered</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" style="flex:1" onclick="updateOrderStatus()">Update</button>
+      <button class="btn btn-outline" onclick="closeModal('orderStatusModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     JAVASCRIPT — Full application logic
+══════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ───────────────────────────────────────────
+   DATABASE (in-memory, simulates MySQL/PostgreSQL)
+─────────────────────────────────────────────*/
+const DB = {
+  users: [
+    { id:1, name:'Admin User',  email:'admin@bloom.com', password:'admin123', role:'admin',  joined:'2024-01-15', avatar:'A' },
+    { id:2, name:'Jane Smith',  email:'user@bloom.com',  password:'user123',  role:'user',   joined:'2024-03-22', avatar:'J' },
+    { id:3, name:'Priya Sharma',email:'priya@bloom.com', password:'priya123', role:'user',   joined:'2024-05-10', avatar:'P' },
+  ],
+  products: [
+    { id:1,  name:'Rose Glow Serum',      desc:'Hydrating vitamin C serum with real rose extract for radiant skin.',      price:899,  origPrice:1299, stock:48, category:'Skincare',    emoji:'🌹', active:true },
+    { id:2,  name:'Pink Pearl Lipstick',  desc:'Long-lasting satin finish lipstick in 12 shades of pink.',               price:499,  origPrice:699,  stock:120,category:'Beauty',      emoji:'💄', active:true },
+    { id:3,  name:'Blush Compact',        desc:'Buildable powder blush with a silky finish and mirror compact.',          price:649,  origPrice:null, stock:75, category:'Beauty',      emoji:'🌸', active:true },
+    { id:4,  name:'Floral Silk Scarf',    desc:'100% mulberry silk scarf with hand-painted floral motifs.',              price:1299, origPrice:1799, stock:30, category:'Fashion',      emoji:'🧣', active:true },
+    { id:5,  name:'Pink Linen Tote',      desc:'Eco-friendly linen tote in dusty rose with gold accents.',               price:799,  origPrice:null, stock:60, category:'Accessories', emoji:'👜', active:true },
+    { id:6,  name:'Aromatherapy Candle',  desc:'Hand-poured soy wax candle with notes of rose, jasmine & sandalwood.',   price:549,  origPrice:799,  stock:40, category:'Lifestyle',   emoji:'🕯️', active:true },
+    { id:7,  name:'Crystal Hair Pins',    desc:'Set of 6 pastel crystal-encrusted hair pins for every occasion.',        price:349,  origPrice:null, stock:200,category:'Accessories', emoji:'📌', active:true },
+    { id:8,  name:'Wellness Tea Set',     desc:'Premium herbal tea collection — 5 blends for calm, energy & glow.',      price:699,  origPrice:999,  stock:55, category:'Wellness',    emoji:'🍵', active:true },
+    { id:9,  name:'Jade Roller',          desc:'Natural jade facial roller for lymphatic drainage and morning glow.',    price:999,  origPrice:1499, stock:25, category:'Skincare',    emoji:'💎', active:true },
+    { id:10, name:'Petal Perfume',        desc:'Eau de parfum with peony, lotus and white musk notes. 50ml.',           price:1799, origPrice:2299, stock:18, category:'Beauty',      emoji:'🌺', active:true },
+    { id:11, name:'Pink Yoga Mat',        desc:'Non-slip eco rubber yoga mat in millennial pink — 6mm thick.',           price:1499, origPrice:1999, stock:35, category:'Wellness',    emoji:'🧘', active:true },
+    { id:12, name:'Satin Sleep Mask',     desc:'Ultra-soft satin sleep mask with adjustable strap. Rose gold print.',    price:299,  origPrice:null, stock:150,category:'Lifestyle',   emoji:'😴', active:true },
+  ],
+  orders: [
+    { id:'BLOOM-001', userId:2, items:[{productId:1,qty:2,price:899},{productId:3,qty:1,price:649}], total:2447, status:'delivered', date:'2025-04-12', address:'123 MG Road, Mumbai', payment:'**** 4242' },
+    { id:'BLOOM-002', userId:2, items:[{productId:6,qty:1,price:549},{productId:12,qty:2,price:299}], total:1324, status:'shipped',   date:'2025-05-01', address:'123 MG Road, Mumbai', payment:'**** 4242' },
+    { id:'BLOOM-003', userId:3, items:[{productId:10,qty:1,price:1799}], total:2123, status:'processing', date:'2025-05-10', address:'45 Park St, Bangalore', payment:'**** 8888' },
+  ],
+  nextUserId: 4,
+  nextOrderNum: 4,
+};
+
+/* ───────────────────────────────────────────
+   STATE
+─────────────────────────────────────────────*/
+let currentUser = null;
+let cart = {};  // { productId: qty }
+let activeAdminTab = 'products';
+let currentPage = 'home';
+
+/* ───────────────────────────────────────────
+   AUTH
+─────────────────────────────────────────────*/
+function switchAuthTab(tab) {
+  document.querySelectorAll('.login-tab').forEach((t,i)=>t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')));
+  document.getElementById('loginForm').style.display    = tab==='login'    ? '' : 'none';
+  document.getElementById('registerForm').style.display = tab==='register' ? '' : 'none';
+}
+
+function fillDemo(email, pass) {
+  document.getElementById('loginEmail').value    = email;
+  document.getElementById('loginPassword').value = pass;
+}
+
+function handleLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPassword').value;
+  const user  = DB.users.find(u => u.email === email && u.password === pass);
+  if (!user) { toast('Invalid email or password', 'error'); return; }
+  loginAs(user);
+}
+
+function handleRegister() {
+  const name  = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass  = document.getElementById('regPassword').value;
+  if (!name || !email || !pass) { toast('Please fill all fields', 'error'); return; }
+  if (pass.length < 6)          { toast('Password must be at least 6 characters', 'error'); return; }
+  if (DB.users.find(u => u.email === email)) { toast('Email already registered', 'error'); return; }
+  const user = { id: DB.nextUserId++, name, email, password: pass, role: 'user', joined: new Date().toISOString().slice(0,10), avatar: name[0].toUpperCase() };
+  DB.users.push(user);
+  toast(`Welcome, ${name}! 🌸`, 'success');
+  loginAs(user);
+}
+
+function loginAs(user) {
+  currentUser = user;
+  cart = {};
+  document.getElementById('loginPage').style.display  = 'none';
+  document.getElementById('mainApp').style.display    = '';
+  document.getElementById('userAvatar').textContent   = user.avatar;
+  document.getElementById('userNameDisplay').textContent = user.name.split(' ')[0];
+  buildNav();
+  renderCartCount();
+  navigateTo('home');
+  toast(`Welcome back, ${user.name.split(' ')[0]}! 🌸`, 'success');
+}
+
+function handleLogout() {
+  currentUser = null; cart = {};
+  document.getElementById('mainApp').style.display  = 'none';
+  document.getElementById('loginPage').style.display = '';
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPassword').value = '';
+}
+
+/* ───────────────────────────────────────────
+   NAVIGATION
+─────────────────────────────────────────────*/
+const NAV = [
+  { id:'home',    label:'🏠 Home',    roles:['user','admin'] },
+  { id:'catalog', label:'🛍️ Shop',   roles:['user','admin'] },
+  { id:'orders',  label:'📋 Orders', roles:['user','admin'] },
+  { id:'admin',   label:'⚙️ Admin',  roles:['admin'] },
+];
+
+function buildNav() {
+  const links = document.getElementById('navLinks');
+  links.innerHTML = NAV.filter(n => n.roles.includes(currentUser.role))
+    .map(n => `<button class="nav-link" id="nav-${n.id}" onclick="navigateTo('${n.id}')">${n.label}</button>`)
+    .join('');
+}
+
+function navigateTo(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  const pg = document.getElementById('page-' + page);
+  if (pg) pg.classList.add('active');
+  const nl = document.getElementById('nav-' + page);
+  if (nl) nl.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (page === 'home')    renderHome();
+  if (page === 'catalog') renderCatalog();
+  if (page === 'cart')    renderCart();
+  if (page === 'checkout')renderCheckout();
+  if (page === 'orders')  renderOrders();
+  if (page === 'admin')   renderAdmin();
+}
+
+/* ───────────────────────────────────────────
+   HOME
+─────────────────────────────────────────────*/
+function renderHome() {
+  const totalRevenue = DB.orders.reduce((s,o) => s+o.total, 0);
+  document.getElementById('homeStats').innerHTML = [
+    { icon:'📦', value: DB.products.length, label:'Products' },
+    { icon:'🛒', value: DB.orders.length,   label:'Total Orders' },
+    { icon:'👥', value: DB.users.length,     label:'Members' },
+    { icon:'💰', value: '₹'+totalRevenue.toLocaleString(), label:'Revenue' },
+  ].map(s => `<div class="stat-card"><div class="stat-icon">${s.icon}</div><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`).join('');
+
+  const featured = DB.products.filter(p=>p.active).slice(0,4);
+  document.getElementById('featuredProducts').innerHTML = featured.map(productCard).join('');
+}
+
+/* ───────────────────────────────────────────
+   CATALOG
+─────────────────────────────────────────────*/
+function renderCatalog(activeCategory = null) {
+  const q   = (document.getElementById('searchInput')?.value||'').toLowerCase();
+  const cats = ['All', ...new Set(DB.products.map(p=>p.category))];
+
+  // Determine active cat from filter buttons
+  const activeCatBtn = document.querySelector('.filter-btn.active');
+  const cat = activeCategory || (activeCatBtn ? activeCatBtn.dataset.cat : 'All');
+
+  document.getElementById('categoryFilters').innerHTML = cats.map(c =>
+    `<button class="filter-btn${c===cat?' active':''}" data-cat="${c}" onclick="setCatalogCat('${c}')">${c}</button>`
+  ).join('');
+
+  let prods = DB.products.filter(p => p.active);
+  if (cat !== 'All') prods = prods.filter(p => p.category === cat);
+  if (q) prods = prods.filter(p => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+
+  document.getElementById('catalogSubtitle').textContent = `${prods.length} products${cat!=='All'?' in '+cat:''}`;
+  document.getElementById('catalogGrid').innerHTML = prods.length
+    ? prods.map(productCard).join('')
+    : '<div style="grid-column:1/-1;text-align:center;padding:60px 0;color:var(--gray-400);font-size:15px">No products found 🌸</div>';
+}
+
+function setCatalogCat(cat) { renderCatalog(cat); }
+
+/* ───────────────────────────────────────────
+   PRODUCT CARD & DETAIL
+─────────────────────────────────────────────*/
+function productCard(p) {
+  const inCart  = cart[p.id] || 0;
+  const lowStock = p.stock < 10;
+  return `<div class="product-card" onclick="openProductDetail(${p.id})">
+    <div class="product-img">
+      ${p.emoji}
+      ${lowStock ? `<span class="product-badge-stock"><span class="badge badge-orange">Low Stock</span></span>` : ''}
+      ${p.stock === 0 ? `<span class="product-badge-stock"><span class="badge badge-red">Out of Stock</span></span>` : ''}
+    </div>
+    <div class="product-body">
+      <div class="product-category">${p.category}</div>
+      <div class="product-name">${p.name}</div>
+      <div class="product-desc">${p.desc}</div>
+      <div class="product-footer">
+        <div class="product-price">
+          ${p.origPrice ? `<span class="old-price">₹${p.origPrice}</span>` : ''}₹${p.price}
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();addToCart(${p.id})" ${p.stock===0?'disabled':''}>
+          ${inCart>0?`🛒 (${inCart})`:'Add to Cart'}
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function openProductDetail(id) {
+  const p = DB.products.find(x=>x.id===id);
+  if (!p) return;
+  const discount = p.origPrice ? Math.round((1 - p.price/p.origPrice)*100) : 0;
+  document.getElementById('productDetailContent').innerHTML = `
+    <div class="product-detail-grid">
+      <div class="detail-img">${p.emoji}</div>
+      <div>
+        <span class="badge badge-pink">${p.category}</span>
+        ${discount ? `<span class="badge badge-green" style="margin-left:6px">-${discount}% OFF</span>` : ''}
+        <div class="detail-price">
+          ${p.origPrice ? `<span style="font-size:16px;font-weight:400;color:var(--gray-400);text-decoration:line-through;margin-right:8px">₹${p.origPrice}</span>` : ''}₹${p.price}
+        </div>
+        <div style="font-size:18px;font-weight:700;color:var(--gray-800);margin-bottom:8px">${p.name}</div>
+        <div class="detail-stock">${p.stock > 0 ? `✅ ${p.stock} in stock` : '❌ Out of stock'}</div>
+        <div style="font-size:14px;color:var(--gray-500);line-height:1.6;margin-bottom:18px">${p.desc}</div>
+        <div class="qty-selector">
+          <label>Qty:</label>
+          <div class="qty-num">
+            <button onclick="detailQty(-1)">−</button>
+            <span id="detailQtyVal">1</span>
+            <button onclick="detailQty(1)">+</button>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="addToCartDetail(${p.id})" ${p.stock===0?'disabled':''}>
+          🛒 Add to Cart
+        </button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div>
+      <div style="font-size:14px;font-weight:700;color:var(--gray-700);margin-bottom:10px">Product Details</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        ${[['Category',p.category],['Stock',p.stock+' units'],['SKU','SKU-'+String(p.id).padStart(4,'0')],['Delivery','Free Shipping']].map(([k,v])=>`
+        <div style="background:var(--pink-50);border-radius:8px;padding:10px 14px">
+          <div style="font-size:11px;color:var(--gray-400);font-weight:700;text-transform:uppercase;letter-spacing:.4px">${k}</div>
+          <div style="font-size:14px;font-weight:600;color:var(--gray-800);margin-top:2px">${v}</div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  openModal('productDetailModal');
+}
+
+let detailQtyVal = 1;
+function detailQty(d) {
+  detailQtyVal = Math.max(1, detailQtyVal + d);
+  document.getElementById('detailQtyVal').textContent = detailQtyVal;
+}
+function addToCartDetail(id) {
+  const p = DB.products.find(x=>x.id===id);
+  cart[id] = (cart[id]||0) + detailQtyVal;
+  if (cart[id] > p.stock) cart[id] = p.stock;
+  detailQtyVal = 1;
+  renderCartCount();
+  closeModal('productDetailModal');
+  toast(`${p.emoji} ${p.name} added to cart!`, 'success');
+}
+
+/* ───────────────────────────────────────────
+   CART
+─────────────────────────────────────────────*/
+function addToCart(id) {
+  const p = DB.products.find(x=>x.id===id);
+  if (!p || p.stock === 0) return;
+  cart[id] = (cart[id]||0) + 1;
+  if (cart[id] > p.stock) { cart[id] = p.stock; toast('Max stock reached', 'error'); return; }
+  renderCartCount();
+  toast(`${p.emoji} ${p.name} added to cart!`, 'success');
+  if (currentPage === 'catalog') renderCatalog();
+  if (currentPage === 'home')    renderHome();
+}
+
+function updateQty(id, d) {
+  const p = DB.products.find(x=>x.id===id);
+  cart[id] = (cart[id]||1) + d;
+  if (cart[id] <= 0) { delete cart[id]; }
+  else if (cart[id] > p.stock) { cart[id] = p.stock; }
+  renderCartCount(); renderCart();
+}
+
+function removeFromCart(id) {
+  delete cart[id]; renderCartCount(); renderCart();
+  toast('Item removed from cart');
+}
+
+function cartItems() { return Object.entries(cart).map(([id,qty]) => ({ product: DB.products.find(p=>p.id==id), qty })).filter(x=>x.product); }
+
+function cartTotal() { return cartItems().reduce((s,{product,qty}) => s + product.price*qty, 0); }
+
+function renderCartCount() {
+  const count = Object.values(cart).reduce((s,v)=>s+v,0);
+  document.getElementById('cartCount').textContent = count;
+  document.getElementById('cartCount').style.display = count ? '' : 'none';
+}
+
+function renderCart() {
+  const items = cartItems();
+  document.getElementById('cartSubtitle').textContent = `${items.reduce((s,i)=>s+i.qty,0)} items`;
+  if (!items.length) {
+    document.getElementById('cartContent').innerHTML = `<div class="empty-state">
+      <div class="icon">🛒</div><h3>Your cart is empty</h3>
+      <p>Looks like you haven't added anything yet.</p>
+      <button class="btn btn-primary" onclick="navigateTo('catalog')">Browse Products</button>
+    </div>`;
+    return;
+  }
+  const subtotal = cartTotal();
+  const tax      = Math.round(subtotal * 0.18);
+  const total    = subtotal + tax;
+  document.getElementById('cartContent').innerHTML = `
+    <div class="cart-layout">
+      <div class="cart-items">
+        ${items.map(({product:p, qty}) => `<div class="cart-item">
+          <div class="cart-item-img">${p.emoji}</div>
+          <div class="cart-item-info">
+            <div class="cart-item-name">${p.name}</div>
+            <div class="cart-item-cat">${p.category}</div>
+          </div>
+          <div class="qty-control">
+            <button class="qty-btn" onclick="updateQty(${p.id},-1)">−</button>
+            <input class="qty-val" type="number" value="${qty}" min="1" max="${p.stock}" onchange="setQty(${p.id},this.value)" />
+            <button class="qty-btn" onclick="updateQty(${p.id},1)">+</button>
+          </div>
+          <div class="cart-item-price">₹${(p.price*qty).toLocaleString()}</div>
+          <button class="remove-btn" onclick="removeFromCart(${p.id})">🗑</button>
+        </div>`).join('')}
+      </div>
+      <div class="cart-summary">
+        <h3>Order Summary</h3>
+        <div class="summary-row"><span>Subtotal (${items.reduce((s,i)=>s+i.qty,0)} items)</span><span>₹${subtotal.toLocaleString()}</span></div>
+        <div class="summary-row"><span>Delivery</span><span style="color:#52c41a;font-weight:600">FREE</span></div>
+        <div class="summary-row"><span>Tax (18% GST)</span><span>₹${tax.toLocaleString()}</span></div>
+        <div class="summary-row total"><span>Total</span><span class="val">₹${total.toLocaleString()}</span></div>
+        <button class="btn btn-primary btn-full mt24" onclick="navigateTo('checkout')">Proceed to Checkout →</button>
+        <button class="btn btn-outline btn-full mt16" onclick="navigateTo('catalog')" style="margin-top:10px">← Continue Shopping</button>
+      </div>
+    </div>`;
+}
+
+function setQty(id, val) {
+  const p = DB.products.find(x=>x.id==id);
+  let v = parseInt(val) || 1;
+  if (v < 1) v = 1;
+  if (v > p.stock) v = p.stock;
+  cart[id] = v;
+  renderCartCount(); renderCart();
+}
+
+/* ───────────────────────────────────────────
+   CHECKOUT
+─────────────────────────────────────────────*/
+function renderCheckout() {
+  const items = cartItems();
+  if (!items.length) { navigateTo('cart'); return; }
+
+  // Pre-fill user email
+  document.getElementById('ckEmail').value = currentUser.email;
+
+  const subtotal = cartTotal();
+  const tax      = Math.round(subtotal * 0.18);
+  const total    = subtotal + tax;
+  document.getElementById('ckSubtotal').textContent = '₹' + subtotal.toLocaleString();
+  document.getElementById('ckTax').textContent      = '₹' + tax.toLocaleString();
+  document.getElementById('ckTotal').textContent    = '₹' + total.toLocaleString();
+  document.getElementById('checkoutSummaryItems').innerHTML = items.map(({product:p,qty})=>`
+    <div class="order-mini-item">
+      <div class="order-mini-emoji">${p.emoji}</div>
+      <div class="order-mini-info"><div class="order-mini-name">${p.name}</div><div class="order-mini-qty">×${qty}</div></div>
+      <div class="order-mini-price">₹${(p.price*qty).toLocaleString()}</div>
+    </div>`).join('');
+}
+
+function formatCard(inp) {
+  let v = inp.value.replace(/\D/g,'').substring(0,16);
+  inp.value = v.match(/.{1,4}/g)?.join(' ')||v;
+}
+function formatExpiry(inp) {
+  let v = inp.value.replace(/\D/g,'').substring(0,4);
+  if (v.length>2) v = v.slice(0,2)+'/'+v.slice(2);
+  inp.value = v;
+}
+
+function placeOrder() {
+  const fields = [
+    ['ckFirstName','First name'], ['ckLastName','Last name'],
+    ['ckEmail','Email'],          ['ckAddress','Address'],
+    ['ckCity','City'],            ['ckPin','Pincode'],
+    ['ckCard','Card number'],     ['ckExpiry','Expiry'],
+    ['ckCvv','CVV'],              ['ckCardName','Name on card'],
+  ];
+  for (const [id, label] of fields) {
+    if (!document.getElementById(id).value.trim()) { toast(`Please enter ${label}`, 'error'); return; }
+  }
+  const items    = cartItems();
+  if (!items.length) return;
+  const subtotal = cartTotal();
+  const tax      = Math.round(subtotal * 0.18);
+  const total    = subtotal + tax;
+  const orderId  = 'BLOOM-' + String(DB.nextOrderNum++).padStart(3,'0');
+  const order = {
+    id: orderId,
+    userId: currentUser.id,
+    items: items.map(({product:p,qty}) => ({ productId:p.id, qty, price:p.price })),
+    total,
+    status: 'pending',
+    date: new Date().toISOString().slice(0,10),
+    address: `${document.getElementById('ckAddress').value.trim()}, ${document.getElementById('ckCity').value.trim()}`,
+    payment: '**** ' + document.getElementById('ckCard').value.replace(/\s/g,'').slice(-4),
+  };
+  // Reduce stock
+  items.forEach(({product:p,qty}) => { p.stock = Math.max(0, p.stock - qty); });
+  DB.orders.push(order);
+  cart = {};
+  renderCartCount();
+
+  // Show success
+  document.getElementById('successOrderId').textContent = '#' + orderId;
+  document.getElementById('successTimeline').innerHTML = buildTimeline('pending');
+  navigateTo('success');
+  toast('Order placed successfully! 🎉', 'success');
+}
+
+/* ───────────────────────────────────────────
+   ORDERS
+─────────────────────────────────────────────*/
+function myOrders() {
+  return currentUser.role === 'admin'
+    ? DB.orders
+    : DB.orders.filter(o => o.userId === currentUser.id);
+}
+
+function renderOrders() {
+  const orders = myOrders();
+  if (!orders.length) {
+    document.getElementById('ordersContent').innerHTML = `<div class="empty-state">
+      <div class="icon">📋</div><h3>No orders yet</h3>
+      <p>Your order history will appear here.</p>
+      <button class="btn btn-primary" onclick="navigateTo('catalog')">Start Shopping</button>
+    </div>`; return;
+  }
+  document.getElementById('ordersContent').innerHTML = `<div class="orders-list">
+    ${[...orders].reverse().map(order => {
+      const user = DB.users.find(u => u.id === order.userId);
+      const items = order.items.map(i => {
+        const p = DB.products.find(x=>x.id===i.productId);
+        return p ? `<div class="order-item-chip">${p.emoji} ${p.name} ×${i.qty}</div>` : '';
+      }).join('');
+      return `<div class="order-card">
+        <div class="order-card-header">
+          <div>
+            <div class="order-id">#${order.id}</div>
+            <div class="order-date">Placed on ${order.date}${currentUser.role==='admin'?' · '+user?.name:''}</div>
+          </div>
+          ${orderStatusBadge(order.status)}
+        </div>
+        <div class="order-card-body">
+          <div class="order-items-mini">${items}</div>
+          ${buildTimeline(order.status)}
+        </div>
+        <div class="order-card-footer">
+          <div>
+            <div class="order-total-label">Order Total</div>
+            <div class="order-total-val">₹${order.total.toLocaleString()}</div>
+          </div>
+          <div style="font-size:13px;color:var(--gray-400)">
+            📍 ${order.address}<br>💳 ${order.payment}
+          </div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function orderStatusBadge(status) {
+  const map = { pending:'badge-orange', processing:'badge-blue', shipped:'badge-pink', delivered:'badge-green', cancelled:'badge-red' };
+  return `<span class="badge ${map[status]||'badge-pink'}">${status.charAt(0).toUpperCase()+status.slice(1)}</span>`;
+}
+
+const STATUS_STEPS = ['pending','processing','shipped','delivered'];
+function buildTimeline(status) {
+  if (status === 'cancelled') return `<div style="color:#cf1322;font-size:13px;font-weight:600">❌ Order Cancelled</div>`;
+  const idx = STATUS_STEPS.indexOf(status);
+  const steps = STATUS_STEPS.map((s,i) => {
+    const done    = i < idx;
+    const current = i === idx;
+    const icons   = ['⏳','⚙️','🚚','✅'];
+    return `<div class="status-step">
+      <div class="status-dot${done?' done':current?' current':''}">${done?'✓':icons[i]}</div>
+      <div class="status-label${current?' active-label':''}">${s.charAt(0).toUpperCase()+s.slice(1)}</div>
+    </div>${i<STATUS_STEPS.length-1?`<div class="status-line${done?' done':''}"></div>`:''}`;
+  }).join('');
+  return `<div class="status-timeline">${steps}</div>`;
+}
+
+/* ───────────────────────────────────────────
+   ADMIN
+─────────────────────────────────────────────*/
+function renderAdmin() {
+  if (currentUser.role !== 'admin') { navigateTo('home'); return; }
+  const totalRev = DB.orders.reduce((s,o)=>s+o.total,0);
+  const pending  = DB.orders.filter(o=>o.status==='pending').length;
+  document.getElementById('adminStats').innerHTML = [
+    { icon:'📦', value:DB.products.length, label:'Products' },
+    { icon:'🛒', value:DB.orders.length,   label:'Total Orders' },
+    { icon:'⏳', value:pending,             label:'Pending Orders' },
+    { icon:'👥', value:DB.users.length,     label:'Users' },
+    { icon:'💰', value:'₹'+totalRev.toLocaleString(), label:'Total Revenue' },
+  ].map(s=>`<div class="stat-card"><div class="stat-icon">${s.icon}</div><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`).join('');
+  switchAdminTab(activeAdminTab);
+}
+
+function switchAdminTab(tab) {
+  activeAdminTab = tab;
+  document.querySelectorAll('.admin-tab').forEach((t,i) => {
+    t.classList.toggle('active', ['products','orders','users'][i] === tab);
+  });
+  document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('admin-'+tab).classList.add('active');
+  if (tab==='products') renderAdminProducts();
+  if (tab==='orders')   renderAdminOrders();
+  if (tab==='users')    renderAdminUsers();
+}
+
+function renderAdminProducts() {
+  document.getElementById('prodCount').textContent = DB.products.length;
+  document.getElementById('adminProductsBody').innerHTML = DB.products.map(p=>`
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:24px">${p.emoji}</span>
+        <div><div style="font-weight:600">${p.name}</div><div style="font-size:12px;color:var(--gray-400)">SKU-${String(p.id).padStart(4,'0')}</div></div>
+      </div></td>
+      <td><span class="badge badge-pink">${p.category}</span></td>
+      <td><strong>₹${p.price}</strong>${p.origPrice?`<br><span style="font-size:11px;color:var(--gray-400);text-decoration:line-through">₹${p.origPrice}</span>`:''}</td>
+      <td><span class="${p.stock<10?'badge badge-orange':'badge badge-green'}">${p.stock}</span></td>
+      <td><span class="badge ${p.active?'badge-green':'badge-red'}">${p.active?'Active':'Inactive'}</span></td>
+      <td><div class="actions-cell">
+        <button class="btn btn-outline btn-sm" onclick="openProductModal(${p.id})">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="toggleProductStatus(${p.id})">${p.active?'Deactivate':'Activate'}</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+function renderAdminOrders() {
+  document.getElementById('adminOrdersBody').innerHTML = [...DB.orders].reverse().map(o=>{
+    const user = DB.users.find(u=>u.id===o.userId);
+    const itemCount = o.items.reduce((s,i)=>s+i.qty,0);
+    return `<tr>
+      <td><span style="font-family:monospace;font-weight:600">#${o.id}</span><br><span style="font-size:11px;color:var(--gray-400)">${o.date}</span></td>
+      <td><strong>${user?.name||'Unknown'}</strong><br><span style="font-size:12px;color:var(--gray-400)">${user?.email||''}</span></td>
+      <td>${itemCount} item${itemCount!==1?'s':''}</td>
+      <td><strong>₹${o.total.toLocaleString()}</strong></td>
+      <td>${orderStatusBadge(o.status)}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="openOrderStatusModal('${o.id}')">Update Status</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAdminUsers() {
+  document.getElementById('adminUsersBody').innerHTML = DB.users.map(u=>{
+    const orderCount = DB.orders.filter(o=>o.userId===u.id).length;
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:10px">
+        <div class="user-avatar" style="width:36px;height:36px;font-size:14px;flex-shrink:0">${u.avatar}</div>
+        <strong>${u.name}</strong>
+      </div></td>
+      <td>${u.email}</td>
+      <td><span class="badge ${u.role==='admin'?'badge-pink':'badge-blue'}">${u.role}</span></td>
+      <td>${orderCount}</td>
+      <td>${u.joined}</td>
+    </tr>`;
+  }).join('');
+}
+
+// Product CRUD
+function openProductModal(id) {
+  const p = id ? DB.products.find(x=>x.id===id) : null;
+  document.getElementById('productFormTitle').textContent = p ? 'Edit Product' : 'Add Product';
+  document.getElementById('pf_id').value        = p ? p.id : '';
+  document.getElementById('pf_name').value      = p ? p.name : '';
+  document.getElementById('pf_desc').value      = p ? p.desc : '';
+  document.getElementById('pf_price').value     = p ? p.price : '';
+  document.getElementById('pf_stock').value     = p ? p.stock : '';
+  document.getElementById('pf_category').value  = p ? p.category : 'Beauty';
+  document.getElementById('pf_emoji').value     = p ? p.emoji : '🌸';
+  document.getElementById('pf_origPrice').value = p?.origPrice || '';
+  openModal('productFormModal');
+}
+
+function saveProduct() {
+  const id   = document.getElementById('pf_id').value;
+  const name = document.getElementById('pf_name').value.trim();
+  const desc = document.getElementById('pf_desc').value.trim();
+  const price= parseFloat(document.getElementById('pf_price').value);
+  const stock= parseInt(document.getElementById('pf_stock').value);
+  const cat  = document.getElementById('pf_category').value;
+  const emoji= document.getElementById('pf_emoji').value.trim() || '🌸';
+  const orig = parseFloat(document.getElementById('pf_origPrice').value) || null;
+  if (!name || !desc || isNaN(price) || isNaN(stock)) { toast('Please fill all required fields', 'error'); return; }
+  if (id) {
+    const p = DB.products.find(x=>x.id==id);
+    Object.assign(p, { name, desc, price, stock, category:cat, emoji, origPrice:orig });
+    toast('Product updated ✅', 'success');
+  } else {
+    DB.products.push({ id: DB.products.length+101, name, desc, price, stock, category:cat, emoji, origPrice:orig, active:true });
+    toast('Product added ✅', 'success');
+  }
+  closeModal('productFormModal'); renderAdminProducts();
+}
+
+function toggleProductStatus(id) {
+  const p = DB.products.find(x=>x.id===id);
+  p.active = !p.active;
+  toast(`Product ${p.active?'activated':'deactivated'}`);
+  renderAdminProducts();
+}
+
+function openOrderStatusModal(orderId) {
+  const order = DB.orders.find(o=>o.id===orderId);
+  document.getElementById('os_orderId').value  = orderId;
+  document.getElementById('os_status').value   = order.status;
+  openModal('orderStatusModal');
+}
+
+function updateOrderStatus() {
+  const id     = document.getElementById('os_orderId').value;
+  const status = document.getElementById('os_status').value;
+  const order  = DB.orders.find(o=>o.id===id);
+  order.status = status;
+  toast(`Order ${id} → ${status}`, 'success');
+  closeModal('orderStatusModal');
+  renderAdminOrders();
+}
+
+/* ───────────────────────────────────────────
+   MODAL HELPERS
+─────────────────────────────────────────────*/
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) closeModal(m.id); });
+});
+
+/* ───────────────────────────────────────────
+   TOAST
+─────────────────────────────────────────────*/
+function toast(msg, type='') {
+  const t = document.createElement('div');
+  t.className = 'toast-msg' + (type?' '+type:'');
+  t.textContent = msg;
+  document.getElementById('toast').appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+/* ───────────────────────────────────────────
+   INIT
+─────────────────────────────────────────────*/
+renderCartCount();
+</script>
+</body>
+</html>
